@@ -16,9 +16,15 @@ internal data class ForumComment(
     val author: String,
     val body: List<ForumBlock>,
     val lightCount: Int,
+    val replyCount: Int,
 )
+
+internal data class ForumCommentPage(val comments: List<ForumComment>, val current: Int, val total: Int)
+
+internal data class ForumReplyPage(val replies: List<ForumComment>, val nextMaxPid: String?)
 
 internal sealed interface ForumBlock {
     data class Text(val text: String) : ForumBlock
     data class Image(val url: String) : ForumBlock
+    data class Video(val url: String, val posterUrl: String?) : ForumBlock
 }

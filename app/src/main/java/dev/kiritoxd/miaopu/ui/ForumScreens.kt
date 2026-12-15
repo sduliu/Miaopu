@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import dev.kiritoxd.miaopu.data.forum.ForumBlock
 import dev.kiritoxd.miaopu.data.forum.ForumCategory
+import dev.kiritoxd.miaopu.data.forum.ForumComment
 import dev.kiritoxd.miaopu.data.forum.ForumPost
 import dev.kiritoxd.miaopu.data.forum.ForumRepository
 import dev.kiritoxd.miaopu.data.forum.ForumTopic
@@ -136,16 +138,17 @@ internal fun ForumThreadScreen(threadId: Long, onBack: () -> Unit) {
                     is LoadState.Failed -> item {
                         TextButton("${comments.message}，重试评论", onClick = state::loadComments)
                     }
-                    is LoadState.Ready -> if (comments.value.isEmpty()) {
-                        item { ForumLabel("还没有评论") }
-                    } else {
-                        items(comments.value, key = { it.id }) { comment ->
-                            Column(
-                                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Text("${comment.author} · 亮了 ${comment.lightCount}", style = MiuixTheme.textStyles.footnote1)
-                                comment.body.forEach { ForumBodyBlock(it, "评论图片") }
+                    is LoadState.Ready -> {
+                        if (comments.value.comments.isEmpty()) item { ForumLabel("还没有评论") }
+                        comments.value.comments.forEach { comment ->
+                            commentWithReplies(comment, state)
+                        }
+                        if (comments.value.current < comments.value.total) {
+                            item(key = "comments:more") {
+                                ForumMoreButton(
+                                    "加载更多评论", "正在加载更多评论…",
+                                    state.loadingMoreComments, state.moreCommentsError, state::loadMoreComments,
+                                )
                             }
                         }
                     }
@@ -153,6 +156,55 @@ internal fun ForumThreadScreen(threadId: Long, onBack: () -> Unit) {
             }
         }
     }
+}
+
+private fun LazyListScope.commentWithReplies(comment: ForumComment, state: ForumThreadViewModel) {
+    val replies = state.repliesFor(comment.id)
+    item(key = "comment:${comment.id}") {
+        ForumCommentItem(comment, Modifier.padding(horizontal = 20.dp)) {
+            if (comment.replyCount > 0) {
+                val label = if (replies.expanded) "收起回复" else "${comment.replyCount} 条回复"
+                TextButton(label, onClick = { state.toggleReplies(comment.id) })
+            }
+        }
+    }
+    if (!replies.expanded) return
+    items(replies.page?.replies.orEmpty(), key = { "reply:${comment.id}:${it.id}" }) { reply ->
+        ForumCommentItem(reply, Modifier.padding(start = 40.dp, end = 20.dp))
+    }
+    if (replies.loading || replies.error != null || replies.page?.nextMaxPid != null) {
+        item(key = "replies:more:${comment.id}") {
+            Column(Modifier.padding(start = 40.dp, end = 20.dp)) {
+                ForumMoreButton("加载更多回复", "正在加载回复…", replies.loading, replies.error) {
+                    state.loadMoreReplies(comment.id)
+                }
+            }
+        }
+    } else if (replies.page?.replies?.isEmpty() == true) {
+        item(key = "replies:empty:${comment.id}") { ForumLabel("没有可显示的回复") }
+    }
+}
+
+@Composable
+private fun ForumCommentItem(
+    comment: ForumComment,
+    modifier: Modifier,
+    footer: @Composable () -> Unit = {},
+) {
+    Column(
+        modifier.fillMaxWidth().padding(vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text("${comment.author} · 亮了 ${comment.lightCount}", style = MiuixTheme.textStyles.footnote1)
+        comment.body.forEach { ForumBodyBlock(it, "评论图片") }
+        footer()
+    }
+}
+
+@Composable
+private fun ForumMoreButton(label: String, loadingLabel: String, loading: Boolean, error: String?, onClick: () -> Unit) {
+    if (loading) ForumLabel(loadingLabel)
+    else TextButton(if (error == null) label else "${error}，点此重试", onClick = onClick)
 }
 
 @Composable
@@ -165,6 +217,7 @@ private fun ForumBodyBlock(block: ForumBlock, imageLabel: String, modifier: Modi
             modifier = modifier.fillMaxWidth(),
             contentScale = ContentScale.FillWidth,
         )
+        is ForumBlock.Video -> ForumInlineVideo(block, modifier)
     }
 }
 
