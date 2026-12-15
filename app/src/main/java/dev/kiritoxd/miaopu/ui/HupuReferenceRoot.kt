@@ -104,7 +104,11 @@ internal fun HupuReferenceRoot(viewModel: MiaopuViewModel, onTopic: (ForumTopic)
                     }
                     tab == 1 -> HupuZones(onTopic)
                     tab == 4 -> ProfileContent(viewModel, PaddingValues())
-                    else -> HupuHome(onThread, onSports = { sports = true }, notice = notice)
+                    else -> HupuHome(onThread, onSports = {
+                        // This is the schedule destination, not the old overview tab.
+                        viewModel.selectMainSection(MainSection.EVENTS)
+                        sports = true
+                    }, notice = notice)
                 }
             }
         }
