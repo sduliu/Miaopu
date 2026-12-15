@@ -30,8 +30,21 @@ internal object ForumRepository {
     suspend fun thread(id: Long): ForumThread =
         read("$MOBILE/bbs/$id.html".toHttpUrl(), MOBILE_UA, ForumParser::thread)
 
-    suspend fun comments(id: Long): List<ForumComment> =
-        read("https://bbs.hupu.com/$id.html".toHttpUrl(), DESKTOP_UA, ForumParser::comments)
+    suspend fun comments(id: Long, page: Int = 1): ForumCommentPage {
+        val path = if (page == 1) "$id.html" else "$id-$page.html"
+        return read("$DESKTOP/$path".toHttpUrl(), DESKTOP_UA) {
+            ForumParser.comments(it).also { result -> require(result.current == page) }
+        }
+    }
+
+    suspend fun replies(id: Long, parentPid: String, maxPid: String): ForumReplyPage {
+        val url = "$DESKTOP/api/v2/reply/reply".toHttpUrl().newBuilder()
+            .addQueryParameter("tid", id.toString())
+            .addQueryParameter("pid", parentPid)
+            .addQueryParameter("maxpid", maxPid)
+            .build()
+        return read(url, DESKTOP_UA, ForumParser::replies)
+    }
 
     private suspend fun <T> read(url: HttpUrl, userAgent: String, parse: (String) -> T): T {
         val request = Request.Builder().url(url).header("User-Agent", userAgent).build()
@@ -47,6 +60,7 @@ internal object ForumRepository {
     }
 
     private const val MOBILE = "https://m.hupu.com"
+    private const val DESKTOP = "https://bbs.hupu.com"
     private const val MOBILE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) " +
         "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Mobile/15E148 Safari/604.1"
     // 桌面评论地址会把移动浏览器重定向到不含桌面评论数据的移动页面。

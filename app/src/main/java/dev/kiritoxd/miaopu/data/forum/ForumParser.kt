@@ -10,6 +10,8 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.long
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
@@ -38,23 +40,40 @@ internal object ForumParser {
     }
 
     fun thread(html: String): ForumThread {
-        val modules = pageProps(html).obj("threadData").obj("data").obj("moduleConfigList")
+        val thread = pageProps(html).obj("threadData").obj("data")
+        val modules = thread.obj("moduleConfigList")
         val content = modules.module("content").field("content").content
+        val video = (thread["video_info"] as? JsonObject)?.let(::video)
+        val blocks = if (content.trimStart().startsWith("{") &&
+            runCatching { Json.parseToJsonElement(content) }.getOrNull() is JsonObject
+        ) {
+            listOf(ForumBlock.Text("暂不支持显示嵌入内容"))
+        } else {
+            body(content, "https://m.hupu.com/")
+        }
         return ForumThread(
             title = modules.module("title").field("title").content,
             author = modules.module("user").field("name").content,
-            body = if (content.trimStart().startsWith("{") &&
-                runCatching { Json.parseToJsonElement(content) }.getOrNull() is JsonObject
-            ) {
-                listOf(ForumBlock.Text("暂不支持显示嵌入内容"))
-            } else {
-                body(content, "https://m.hupu.com/")
-            },
+            body = listOfNotNull(video) + blocks,
         )
     }
 
-    fun comments(html: String): List<ForumComment> =
-        pageProps(html).obj("detail").obj("replies").array("list").mapNotNull { entry ->
+    fun comments(html: String): ForumCommentPage {
+        val page = pageProps(html).obj("detail").obj("replies")
+        return ForumCommentPage(comments(page.array("list")), page.field("current").int, page.field("total").int)
+    }
+
+    fun replies(json: String): ForumReplyPage {
+        val response = Json.parseToJsonElement(json).jsonObject
+        require(response.field("code").int == 200) { "Hupu rejected the forum replies request" }
+        val data = response.obj("data")
+        val rows = data.array("list")
+        val cursor = if (data.field("nextPage").int != 0) rows.lastOrNull()?.jsonObject?.field("pid")?.content else null
+        return ForumReplyPage(comments(rows), cursor)
+    }
+
+    private fun comments(rows: JsonArray): List<ForumComment> =
+        rows.mapNotNull { entry ->
             val reply = entry.jsonObject
             if (listOf("isDelete", "isSelfDelete", "isHidden").any {
                     (reply[it] as? JsonPrimitive)?.booleanOrNull == true
@@ -65,8 +84,15 @@ internal object ForumParser {
                 author = reply.obj("author").field("puname").content,
                 body = body(reply.field("content").content, "https://bbs.hupu.com/"),
                 lightCount = reply.field("count").int,
+                replyCount = reply.field("replyNum").int,
             )
         }.distinctBy(ForumComment::id)
+
+    private fun video(info: JsonObject): ForumBlock.Video? {
+        fun url(key: String) = (info[key] as? JsonPrimitive)?.content?.toHttpUrlOrNull()?.takeIf { it.isHttps }
+        val source = url("src") ?: return null
+        return ForumBlock.Video(source.toString(), (url("cover_url") ?: url("img"))?.toString())
+    }
 
     private fun postPage(page: JsonObject): ForumPostPage = ForumPostPage(
         posts = page.array("topicThreads").map { entry ->
@@ -103,16 +129,11 @@ internal object ForumParser {
                     node.normalName() in ignoredTags -> Unit
                     node.normalName() == "img" || node.hasClass("hupu-img") -> {
                         // 动图的 src 可能是服务端转出的静态预览。
-                        val attributes = if (node.hasClass("hupu-img")) {
-                            listOf("data-gif", "data_url", "data-src", "src")
-                        } else {
-                            listOf("data-gif", "data-src", "src")
-                        }
-                        val url = attributes.asSequence().filter { node.attr(it).isNotBlank() }
-                            .map(node::absUrl).firstOrNull { it.startsWith("https://") }
+                        val url = imageAttributes.asSequence().filter { node.attr(it).isNotBlank() }
+                            .map(node::absUrl).mapNotNull { it.toHttpUrlOrNull() }.firstOrNull { it.isHttps }
                         if (url != null) {
                             flushText()
-                            add(ForumBlock.Image(url))
+                            add(ForumBlock.Image(originalImage(url).toString()))
                         } else {
                             node.childNodes().forEach(::visit)
                         }
@@ -130,7 +151,18 @@ internal object ForumParser {
         flushText()
     }
 
+    private fun originalImage(url: HttpUrl): HttpUrl {
+        if (!url.encodedPath.endsWith(".gif", ignoreCase = true)) return url
+        val query = url.encodedQuery ?: return url
+        val original = query.split('&').filterIndexed { index, _ ->
+            val name = url.queryParameterName(index)
+            name != "x-oss-process" && !name.startsWith("imageMogr2/")
+        }.joinToString("&").ifEmpty { null }
+        return url.newBuilder().encodedQuery(original).build()
+    }
+
     private val ignoredTags = setOf("script", "style", "iframe", "video", "audio", "noscript")
+    private val imageAttributes = listOf("data-gif", "data_url", "data-src", "src")
 
     private fun JsonObject.obj(key: String): JsonObject =
         requireNotNull(this[key] as? JsonObject) { "Expected object: $key" }

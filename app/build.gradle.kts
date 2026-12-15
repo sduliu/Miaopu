@@ -102,6 +102,8 @@ dependencies {
     val miuixVersion = "0.9.5-rc04"
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
+    implementation("androidx.media3:media3-exoplayer:1.11.1")
+    implementation("androidx.media3:media3-ui:1.11.1")
     implementation("androidx.navigationevent:navigationevent-compose:1.2.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     implementation("org.jsoup:jsoup:1.24.1")

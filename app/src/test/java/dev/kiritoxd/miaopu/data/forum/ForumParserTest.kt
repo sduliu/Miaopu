@@ -3,6 +3,7 @@ package dev.kiritoxd.miaopu.data.forum
 
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -78,7 +79,7 @@ class ForumParserTest {
 
     @Test
     fun parsesFirstDesktopCommentPage() {
-        val comments = ForumParser.comments(fixture("comments.html"))
+        val comments = ForumParser.comments(fixture("comments.html")).comments
         val first = comments.first()
         assertEquals(20, comments.size)
         assertEquals("42474", first.id)
@@ -86,6 +87,59 @@ class ForumParserTest {
         assertEquals(8, first.lightCount)
         assertEquals(ForumBlock.Text("美国太危险了！！！"), first.body.first())
         assertTrue(first.body[1] is ForumBlock.Image)
+    }
+
+    @Test
+    fun parsesNextDesktopCommentPage() {
+        val first = ForumParser.comments(fixture("comments.html"))
+        val second = ForumParser.comments(fixture("comments-page2.html"))
+        assertEquals(1, first.current)
+        assertEquals(2, first.total)
+        assertEquals(2, second.current)
+        assertEquals(2, second.total)
+        assertEquals("181379", second.comments.first().id)
+        assertTrue(second.comments.none { comment -> first.comments.any { it.id == comment.id } })
+        assertEquals(2, first.comments.first().replyCount)
+    }
+
+    @Test
+    fun parsesNestedRepliesAndMaxPidAcrossServerPages() {
+        val first = ForumParser.replies(fixture("replies-page1.json"))
+        val second = ForumParser.replies(fixture("replies-page2.json"))
+        assertEquals(20, first.replies.size)
+        assertEquals("40254", first.replies.first().id)
+        assertEquals("140402", first.nextMaxPid)
+        assertEquals(first.replies.last().id, first.nextMaxPid)
+        assertEquals(13, second.replies.size)
+        assertEquals("140995", second.replies.first().id)
+        assertNull(second.nextMaxPid)
+    }
+
+    @Test
+    fun usesOriginalGifFilesFromRealThreadAndComment() {
+        val thread = ForumParser.thread(fixture("thread-gif.html"))
+        assertEquals(
+            listOf(
+                "https://i11.hoopchina.com.cn/1135616f07f6113458fbd6cd1ba5f7b3_w_282_h_340_.gif",
+                "https://i11.hoopchina.com.cn/ec0d3a67255cb3312331ff47c585a71d_w_240_h_240_.gif",
+                "https://i3.hoopchina.com.cn/8458eb60da3953228fa12b48a3cfffcd_w_198_h_426_.gif",
+            ),
+            thread.body.filterIsInstance<ForumBlock.Image>().map { it.url }.filter { ".gif" in it },
+        )
+        val comment = ForumParser.comments(fixture("comments.html")).comments.single { it.id == "152096" }
+        assertEquals(
+            listOf(ForumBlock.Image("https://i11.hoopchina.com.cn/hupuapp/bbs/3/thread_3_20250520212651_s_807249_w_150_h_150_46613.gif")),
+            comment.body.filterIsInstance<ForumBlock.Image>(),
+        )
+    }
+
+    @Test
+    fun readsSignedVideoAndCoverFromMobileThread() {
+        val video = ForumParser.thread(fixture("thread-video.html")).body.single() as ForumBlock.Video
+        assertTrue(video.url.startsWith(
+            "https://v.hoopchina.com.cn/6cb3bd18e86ccb551f7015bf7c2f8a8e_w_0_h_0__wz_transcode.mp4?auth_key=",
+        ))
+        assertEquals("https://i2.hoopchina.com.cn/bbs-editor-web/17962782512571.jpg", video.posterUrl)
     }
 
     @Test
