@@ -55,10 +55,10 @@ internal fun ForumCategoriesScreen(onBack: () -> Unit, onTopic: (ForumTopic) -> 
     ForumScaffold("论坛", onBack) { padding ->
         val modifier = Modifier.fillMaxSize().padding(padding)
         when (val state = categories) {
-            LoadState.Loading -> LoadingPane("正在加载专区", modifier)
-            is LoadState.Failed -> ErrorPane(state.message, true, { attempt++ }, modifier)
+            LoadState.Loading -> ForumStatePane("正在加载", "正在加载专区", modifier, loading = true)
+            is LoadState.Failed -> ForumStatePane("加载失败", state.message, modifier, onRetry = { attempt++ })
             is LoadState.Ready -> if (state.value.isEmpty()) {
-                EmptyPane("还没有专区", modifier)
+                ForumStatePane("暂无内容", "还没有专区", modifier)
             } else {
                 LazyColumn(modifier, contentPadding = PaddingValues(bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -96,10 +96,10 @@ internal fun ForumFeedScreen(topicId: Long, title: String, onBack: () -> Unit, o
     ForumScaffold(title, onBack) { padding ->
         val modifier = Modifier.fillMaxSize().padding(padding)
         when (val state = feed.state) {
-            LoadState.Loading -> LoadingPane("正在加载帖子", modifier)
-            is LoadState.Failed -> ErrorPane(state.message, true, feed::loadFirst, modifier)
+            LoadState.Loading -> ForumStatePane("正在加载", "正在加载帖子", modifier, loading = true)
+            is LoadState.Failed -> ForumStatePane("加载失败", state.message, modifier, onRetry = feed::loadFirst)
             is LoadState.Ready -> if (state.value.posts.isEmpty()) {
-                EmptyPane("还没有帖子", modifier)
+                ForumStatePane("暂无内容", "还没有帖子", modifier)
             } else {
                 LazyColumn(modifier, state = listState,
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
@@ -130,8 +130,8 @@ internal fun ForumThreadScreen(threadId: Long, onBack: () -> Unit) {
     ForumScaffold("帖子详情", onBack) { padding ->
         val modifier = Modifier.fillMaxSize().padding(padding)
         when (val thread = state.thread) {
-            LoadState.Loading -> LoadingPane("正在加载正文", modifier)
-            is LoadState.Failed -> ErrorPane(thread.message, true, state::loadThread, modifier)
+            LoadState.Loading -> ForumStatePane("正在加载", "正在加载正文", modifier, loading = true)
+            is LoadState.Failed -> ForumStatePane("加载失败", thread.message, modifier, onRetry = state::loadThread)
             is LoadState.Ready -> LazyColumn(modifier, contentPadding = PaddingValues(bottom = 24.dp)) {
                 item {
                     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -141,9 +141,23 @@ internal fun ForumThreadScreen(threadId: Long, onBack: () -> Unit) {
                         Row(Modifier.padding(top = 16.dp, bottom = 18.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            ForumAvatar(thread.value.author)
-                            Text(thread.value.author, style = MiuixTheme.textStyles.body2,
-                                fontWeight = FontWeight.Medium)
+                            ForumAvatar(thread.value.author, thread.value.avatarUrl, size = 40.dp)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(thread.value.author, style = MiuixTheme.textStyles.body2,
+                                    fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                thread.value.createdAtFormat?.let { ForumMetadata(it) }
+                            }
+                        }
+                        val statistics = listOfNotNull(
+                            thread.value.recommendCount?.let { "推荐 $it" },
+                            thread.value.replyCount?.let { "$it 评论" },
+                            thread.value.viewCount?.let { "$it 浏览" },
+                        )
+                        if (statistics.isNotEmpty()) {
+                            FlowRow(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                statistics.forEach { TagPill(it) }
+                            }
                         }
                         ForumDivider()
                         Column(Modifier.padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -218,7 +232,7 @@ private fun ForumCommentItem(
 ) {
     val content: @Composable () -> Unit = {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ForumAvatar(comment.author, size = if (quoted) 28.dp else 34.dp)
+            ForumAvatar(comment.author, comment.avatarUrl, size = if (quoted) 28.dp else 34.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -226,6 +240,9 @@ private fun ForumCommentItem(
                         fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     TagPill("亮了 ${comment.lightCount}")
                 }
+                val metadata = listOfNotNull(comment.createdAtFormat,
+                    comment.floor?.let { "${it}楼" }).joinToString(" · ")
+                if (metadata.isNotBlank()) ForumMetadata(metadata)
                 comment.body.forEach { ForumBodyBlock(it, "评论图片") }
                 footer()
             }

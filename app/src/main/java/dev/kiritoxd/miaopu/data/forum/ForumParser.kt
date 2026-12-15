@@ -40,8 +40,11 @@ internal object ForumParser {
     }
 
     fun thread(html: String): ForumThread {
-        val thread = pageProps(html).obj("threadData").obj("data")
+        val page = pageProps(html)
+        val thread = page.obj("threadData").obj("data")
         val modules = thread.obj("moduleConfigList")
+        val user = modules.module("user")
+        val statistics = (page["threadInfo"] as? JsonObject)?.get("t_detail") as? JsonObject
         val content = modules.module("content").field("content").content
         val video = (thread["video_info"] as? JsonObject)?.let(::video)
         val blocks = if (content.trimStart().startsWith("{") &&
@@ -55,6 +58,11 @@ internal object ForumParser {
             title = modules.module("title").field("title").content,
             author = modules.module("user").field("name").content,
             body = listOfNotNull(video) + blocks,
+            avatarUrl = user.imageUrl("header"),
+            createdAtFormat = user.optionalText("createdAtFormat") ?: user.optionalText("time"),
+            replyCount = thread.optionalCount("replies")?.takeIf { it <= Int.MAX_VALUE }?.toInt(),
+            viewCount = user.optionalCount("view") ?: statistics?.optionalCount("hits"),
+            recommendCount = statistics?.optionalCount("rcmd")?.takeIf { it <= Int.MAX_VALUE }?.toInt(),
         )
     }
 
@@ -85,6 +93,9 @@ internal object ForumParser {
                 body = body(reply.field("content").content, "https://bbs.hupu.com/"),
                 lightCount = reply.field("count").int,
                 replyCount = reply.field("replyNum").int,
+                avatarUrl = reply.obj("author").imageUrl("header"),
+                createdAtFormat = reply.optionalText("createdAtFormat"),
+                floor = reply.optionalCount("floor")?.takeIf { it in 1..Int.MAX_VALUE }?.toInt(),
             )
         }.distinctBy(ForumComment::id)
 
@@ -102,6 +113,9 @@ internal object ForumParser {
                 title = post.field("title").content,
                 author = post.field("username").content,
                 replyCount = post.field("replies").int,
+                createdAtFormat = post.optionalText("createdAtFormat") ?: post.optionalText("time"),
+                // Not supplied by today's mobile list; leave absent rather than fetch every thread.
+                thumbnailUrl = post.imageUrl("pic"),
             )
         }.distinctBy(ForumPost::id),
         nextCursor = page.field("nextCursor").content,
@@ -163,6 +177,17 @@ internal object ForumParser {
 
     private val ignoredTags = setOf("script", "style", "iframe", "video", "audio", "noscript")
     private val imageAttributes = listOf("data-gif", "data_url", "data-src", "src")
+
+    private fun JsonObject.optionalText(key: String): String? =
+        (this[key] as? JsonPrimitive)?.takeUnless { it === JsonNull }?.content?.trim()?.takeIf(String::isNotEmpty)
+
+    private fun JsonObject.optionalCount(key: String): Long? =
+        optionalText(key)?.toLongOrNull()?.takeIf { it >= 0 }
+
+    private fun JsonObject.imageUrl(key: String): String? = optionalText(key)?.let { value ->
+        (if (value.startsWith("//")) "https:$value" else value).toHttpUrlOrNull()
+            ?.takeIf { it.isHttps }?.toString()
+    }
 
     private fun JsonObject.obj(key: String): JsonObject =
         requireNotNull(this[key] as? JsonObject) { "Expected object: $key" }
