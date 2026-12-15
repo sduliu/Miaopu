@@ -92,13 +92,14 @@ internal fun HupuReferenceRoot(viewModel: MiaopuViewModel, onTopic: (ForumTopic)
     LaunchedEffect(viewModel.selectedMainSection) {
         if (viewModel.selectedMainSection == MainSection.EVENTS) sports = true
     }
-    BackHandler(tab != 0 || sports) { if (sports) sports = false else tab = 0 }
+    val closeSports = { sports = false; viewModel.selectMainSection(MainSection.HOME) }
+    BackHandler(tab != 0 || sports) { if (sports) closeSports() else tab = 0 }
     Column(Modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding()) {
         Box(Modifier.weight(1f)) {
             holder.SaveableStateProvider(if (sports) "sports" else "tab:$tab") {
                 when {
                     sports -> Column {
-                        HupuTopBar("赛事", { sports = false })
+                        HupuTopBar("赛事", closeSports)
                         Box(Modifier.weight(1f)) { ScheduleScreen(viewModel) }
                     }
                     tab == 1 -> HupuZones(onTopic)
@@ -115,7 +116,7 @@ internal fun HupuReferenceRoot(viewModel: MiaopuViewModel, onTopic: (ForumTopic)
                         when (index) {
                             2 -> notice("只读浏览，暂不支持发布")
                             3 -> notice("暂不支持深聊，可前往专区阅读讨论")
-                            else -> { sports = false; tab = index }
+                            else -> { closeSports(); tab = index }
                         }
                     }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     if (index == 2) Box(Modifier.size(42.dp).background(HupuRed, CircleShape), contentAlignment = Alignment.Center) {
