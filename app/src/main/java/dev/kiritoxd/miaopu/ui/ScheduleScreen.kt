@@ -600,7 +600,7 @@ private fun findDayIndexForItem(dayItemIndices: List<Int>, itemIndex: Int): Int 
 }
 
 @Composable
-private fun ProfileContent(viewModel: MiaopuViewModel, innerPadding: PaddingValues) {
+internal fun ProfileContent(viewModel: MiaopuViewModel, innerPadding: PaddingValues) {
     val uriHandler = LocalUriHandler.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),

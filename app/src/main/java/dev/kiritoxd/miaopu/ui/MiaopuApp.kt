@@ -75,7 +75,11 @@ fun MiaopuApp(viewModel: MiaopuViewModel) {
                 transition = NavTransitions.MiuixDefault,
                 effects = navEffects,
             ) {
-                entry<AppScreen.Schedule>(contentKey = { it.navigationContentKey }) { ScheduleScreen(viewModel) }
+                entry<AppScreen.Schedule>(contentKey = { it.navigationContentKey }) {
+                    HupuReferenceRoot(viewModel,
+                        onTopic = { navigator.push(AppScreen.ForumFeed(it.id, it.name)) },
+                        onThread = { navigator.push(AppScreen.ForumThread(it)) })
+                }
                 entry<AppScreen.Subscriptions>(contentKey = { it.navigationContentKey }) { SubscriptionScreen(viewModel) }
                 entry<AppScreen.Forum>(contentKey = { it.navigationContentKey }) {
                     ForumCategoriesScreen(viewModel::goBack) { topic ->
