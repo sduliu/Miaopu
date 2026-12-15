@@ -39,6 +39,11 @@ jobs:
       - name: Run unit tests and build debug APK
         run: ./gradlew testDebugUnitTest assembleDebug --no-daemon --console=plain
 
+      - name: Set up Python for visual tools
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Test screenshot comparison and release tools
         run: |
           python3 -m venv "$RUNNER_TEMP/visual-venv"

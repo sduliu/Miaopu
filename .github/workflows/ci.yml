@@ -30,8 +30,16 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
-      - name: Test release notes extraction
-        run: python3 -m unittest discover -s scripts/tests -v
+      - name: Set up Python for visual tools
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test screenshot comparison and release tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/visual-venv"
+          "$RUNNER_TEMP/visual-venv/bin/python" -m pip install -r scripts/requirements-visual.txt
+          "$RUNNER_TEMP/visual-venv/bin/python" -m unittest discover -s scripts/tests -v
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5
