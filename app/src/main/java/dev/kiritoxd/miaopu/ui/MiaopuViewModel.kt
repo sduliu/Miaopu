@@ -199,6 +199,10 @@ class MiaopuViewModel(
         navigator?.push(AppScreen.Subscriptions)
     }
 
+    internal fun openForum() {
+        navigator?.push(AppScreen.Forum)
+    }
+
     fun toggleSubscription(esport: Esport) {
         if (esport in subscribedEsports && subscribedEsports.size == 1) {
             message = "至少保留一个赛事订阅"
@@ -247,7 +251,7 @@ class MiaopuViewModel(
             } else {
                 refreshSchedule()
             }
-            AppScreen.Subscriptions -> Unit
+            AppScreen.Subscriptions, AppScreen.Forum, is AppScreen.ForumFeed, is AppScreen.ForumThread -> Unit
             is AppScreen.Ratings -> loadRatings(current.match.toModel())
             is AppScreen.Stage -> loadStageRating(current.match.toModel(), current.stage.toModel())
             is AppScreen.Comments -> loadComments(current.target.toModel())

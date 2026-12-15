@@ -42,6 +42,9 @@ internal val AppScreen.navigationContentKey: String
     get() = when (this) {
         AppScreen.Schedule -> "schedule"
         AppScreen.Subscriptions -> "subscriptions"
+        AppScreen.Forum -> "forum"
+        is AppScreen.ForumFeed -> "forum:topic:$topicId"
+        is AppScreen.ForumThread -> "forum:thread:$threadId"
         is AppScreen.Ratings -> "ratings:${match.id}"
         is AppScreen.Stage -> buildString {
             append("stage:")

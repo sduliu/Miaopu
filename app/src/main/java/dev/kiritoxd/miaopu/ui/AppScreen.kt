@@ -18,6 +18,15 @@ internal sealed interface AppScreen : NavKey {
     data object Subscriptions : AppScreen
 
     @Serializable
+    data object Forum : AppScreen
+
+    @Serializable
+    data class ForumFeed(val topicId: Long, val title: String) : AppScreen
+
+    @Serializable
+    data class ForumThread(val threadId: Long) : AppScreen
+
+    @Serializable
     data class Ratings(val match: MatchRoute) : AppScreen
 
     @Serializable

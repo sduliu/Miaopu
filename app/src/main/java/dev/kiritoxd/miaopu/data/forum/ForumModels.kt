@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package dev.kiritoxd.miaopu.data.forum
+
+internal data class ForumCategory(val id: Long, val name: String, val topics: List<ForumTopic>)
+
+internal data class ForumTopic(val id: Long, val name: String)
+
+internal data class ForumPost(val id: Long, val title: String, val author: String, val replyCount: Int)
+
+internal data class ForumPostPage(val posts: List<ForumPost>, val nextCursor: String)
+
+internal data class ForumThread(val title: String, val author: String, val body: List<ForumBlock>)
+
+internal data class ForumComment(
+    val id: String,
+    val author: String,
+    val body: List<ForumBlock>,
+    val lightCount: Int,
+)
+
+internal sealed interface ForumBlock {
+    data class Text(val text: String) : ForumBlock
+    data class Image(val url: String) : ForumBlock
+}
