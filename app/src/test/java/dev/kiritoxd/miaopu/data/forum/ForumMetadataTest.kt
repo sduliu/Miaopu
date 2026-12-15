@@ -14,14 +14,27 @@ import org.junit.Test
 
 class ForumMetadataTest {
     @Test
-    fun readsRelativeTimesFromBothRealListResponses() {
+    fun omitsMisleadingJustNowPlaceholderFromBothRealListResponses() {
         val first = ForumParser.firstPostPage(fixture("topic.html")).posts.first()
         val next = ForumParser.nextPostPage(fixture("page2.json")).posts.first()
-        assertEquals("刚刚", first.createdAtFormat)
-        assertEquals("刚刚", next.createdAtFormat)
+        // Live checking found old pinned posts labelled 刚刚 too; omit rather than mislead.
+        assertNull(first.createdAtFormat)
+        assertNull(next.createdAtFormat)
         // These real list responses do not supply previews. Never borrow a topic logo.
         assertNull(first.thumbnailUrl)
         assertNull(next.thumbnailUrl)
+    }
+
+    @Test
+    fun preservesNonPlaceholderListTimes() {
+        val html = pageVariant("topic.html") { page ->
+            val list = page.getValue("postList").jsonObject
+            val posts = list.getValue("topicThreads") as JsonArray
+            val first = JsonObject(posts.first().jsonObject + ("time" to JsonPrimitive("2小时前")))
+            JsonObject(page + ("postList" to JsonObject(list +
+                ("topicThreads" to JsonArray(listOf(first) + posts.drop(1))))))
+        }
+        assertEquals("2小时前", ForumParser.firstPostPage(html).posts.first().createdAtFormat)
     }
 
     @Test

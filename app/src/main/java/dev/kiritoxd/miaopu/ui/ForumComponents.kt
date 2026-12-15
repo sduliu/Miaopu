@@ -14,8 +14,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -72,12 +72,13 @@ internal fun ForumPostCard(post: ForumPost, onClick: () -> Unit) {
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(post.author.ifBlank { "虎扑用户" }, Modifier.weight(1f),
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                post.createdAtFormat?.takeIf(String::isNotBlank)?.let { time ->
-                    ForumMetadata("· $time ·")
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(post.author.ifBlank { "虎扑用户" }, Modifier.weight(1f, fill = false),
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    post.createdAtFormat?.takeIf(String::isNotBlank)?.let { ForumMetadata(it) }
                 }
                 Text("${post.replyCount} 回复", style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary)

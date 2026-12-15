@@ -113,7 +113,10 @@ internal object ForumParser {
                 title = post.field("title").content,
                 author = post.field("username").content,
                 replyCount = post.field("replies").int,
-                createdAtFormat = post.optionalText("createdAtFormat") ?: post.optionalText("time"),
+                // The mobile list returns "刚刚" even for days-old pinned threads.
+                // Do not present that ambiguous upstream placeholder as a posting time.
+                createdAtFormat = (post.optionalText("createdAtFormat") ?: post.optionalText("time"))
+                    ?.takeUnless { it == "刚刚" },
                 // Not supplied by today's mobile list; leave absent rather than fetch every thread.
                 thumbnailUrl = post.imageUrl("pic"),
             )
