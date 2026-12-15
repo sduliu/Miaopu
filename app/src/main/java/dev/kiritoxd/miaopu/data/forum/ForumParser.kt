@@ -113,10 +113,9 @@ internal object ForumParser {
                 title = post.field("title").content,
                 author = post.field("username").content,
                 replyCount = post.field("replies").int,
-                // The mobile list returns "刚刚" even for days-old pinned threads.
-                // Do not present that ambiguous upstream placeholder as a posting time.
-                createdAtFormat = (post.optionalText("createdAtFormat") ?: post.optionalText("time"))
-                    ?.takeUnless { it == "刚刚" },
+                // The mobile list's `time` also labels days-old threads "1分钟前".
+                // Its activity time must not masquerade as the author's posting time.
+                createdAtFormat = post.optionalText("createdAtFormat"),
                 // Not supplied by today's mobile list; leave absent rather than fetch every thread.
                 thumbnailUrl = post.imageUrl("pic"),
             )

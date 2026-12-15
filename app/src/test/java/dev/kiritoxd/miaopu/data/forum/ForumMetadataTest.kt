@@ -14,10 +14,10 @@ import org.junit.Test
 
 class ForumMetadataTest {
     @Test
-    fun omitsMisleadingJustNowPlaceholderFromBothRealListResponses() {
+    fun doesNotTreatAmbiguousListActivityTimesAsPostingTimes() {
         val first = ForumParser.firstPostPage(fixture("topic.html")).posts.first()
         val next = ForumParser.nextPostPage(fixture("page2.json")).posts.first()
-        // Live checking found old pinned posts labelled 刚刚 too; omit rather than mislead.
+        // Live checks found old posts labelled 刚刚 and 1分钟前; this is not creation time.
         assertNull(first.createdAtFormat)
         assertNull(next.createdAtFormat)
         // These real list responses do not supply previews. Never borrow a topic logo.
@@ -26,15 +26,27 @@ class ForumMetadataTest {
     }
 
     @Test
-    fun preservesNonPlaceholderListTimes() {
+    fun preservesExplicitCreationTimes() {
         val html = pageVariant("topic.html") { page ->
             val list = page.getValue("postList").jsonObject
             val posts = list.getValue("topicThreads") as JsonArray
-            val first = JsonObject(posts.first().jsonObject + ("time" to JsonPrimitive("2小时前")))
+            val first = JsonObject(posts.first().jsonObject + ("createdAtFormat" to JsonPrimitive("2小时前")))
             JsonObject(page + ("postList" to JsonObject(list +
                 ("topicThreads" to JsonArray(listOf(first) + posts.drop(1))))))
         }
         assertEquals("2小时前", ForumParser.firstPostPage(html).posts.first().createdAtFormat)
+    }
+
+    @Test
+    fun nonPlaceholderActivityTimesAreNotCreationTimesEither() {
+        val html = pageVariant("topic.html") { page ->
+            val list = page.getValue("postList").jsonObject
+            val posts = list.getValue("topicThreads") as JsonArray
+            val first = JsonObject(posts.first().jsonObject + ("time" to JsonPrimitive("1分钟前")))
+            JsonObject(page + ("postList" to JsonObject(list +
+                ("topicThreads" to JsonArray(listOf(first) + posts.drop(1))))))
+        }
+        assertNull(ForumParser.firstPostPage(html).posts.first().createdAtFormat)
     }
 
     @Test
