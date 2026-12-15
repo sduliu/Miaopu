@@ -82,7 +82,7 @@ internal fun ForumCategoriesScreen(onBack: () -> Unit, onTopic: (ForumTopic) -> 
 
 @Composable
 internal fun ForumFeedScreen(topicId: Long, title: String, onBack: () -> Unit, onPost: (ForumPost) -> Unit) {
-    val feed = viewModel { ForumFeedViewModel(topicId) }
+    val feed = viewModel(key = "forum:feed:$topicId") { ForumFeedViewModel(topicId) }.feed
     val listState = rememberLazyListState()
     LaunchedEffect(feed, listState) {
         snapshotFlow {
@@ -126,7 +126,7 @@ internal fun ForumFeedScreen(topicId: Long, title: String, onBack: () -> Unit, o
 
 @Composable
 internal fun ForumThreadScreen(threadId: Long, onBack: () -> Unit) {
-    val state = viewModel { ForumThreadViewModel(threadId) }
+    val state = viewModel(key = "forum:thread:$threadId") { ForumThreadViewModel(threadId) }
     ForumScaffold("帖子详情", onBack) { padding ->
         val modifier = Modifier.fillMaxSize().padding(padding)
         when (val thread = state.thread) {

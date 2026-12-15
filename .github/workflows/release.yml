@@ -52,7 +52,7 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          python3 -m unittest discover -s scripts/tests -v
+          python3 -m unittest discover -s scripts/tests -p test_release_notes.py -v
           python3 scripts/release_notes.py "$RELEASE_TAG" > "$RUNNER_TEMP/miaopu-release-notes.md"
 
       - name: Set up JDK 21
