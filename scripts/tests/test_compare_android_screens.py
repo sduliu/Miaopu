@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 import importlib.util
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -72,6 +73,27 @@ class CompareScreensTest(unittest.TestCase):
             with self.subTest(box=box), self.assertRaisesRegex(ValueError, "Invalid native-pixel"):
                 self.run_compare(regions={"invalid": box})
         self.assertFalse((self.root / "output").exists())
+
+    def test_outputs_cannot_overwrite_either_source(self):
+        for name in ("overlay.png", "side-by-side.png", "difference.png", "metrics.json"):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as directory:
+                output = Path(directory)
+                source = output / name
+                source.write_bytes(self.official.read_bytes())
+                original = source.read_bytes()
+                with self.assertRaisesRegex(ValueError, "overwrite a source"):
+                    compare.compare(source, self.miaopu, self.info, self.info, output)
+                self.assertEqual(original, source.read_bytes())
+
+    def test_symlink_and_hardlink_output_aliases_are_rejected(self):
+        for link in (os.symlink, os.link):
+            with self.subTest(link=link.__name__), tempfile.TemporaryDirectory() as directory:
+                output = Path(directory)
+                link(self.miaopu, output / "overlay.png")
+                original = self.miaopu.read_bytes()
+                with self.assertRaisesRegex(ValueError, "overwrite a source"):
+                    compare.compare(self.official, self.miaopu, self.info, self.info, output)
+                self.assertEqual(original, self.miaopu.read_bytes())
 
 
 if __name__ == "__main__":

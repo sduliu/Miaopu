@@ -56,6 +56,14 @@ def compare(official_path, miaopu_path, official_info, miaopu_info, output, regi
     metrics = region_metrics(difference, {"full_image": (0, 0, *official.size)})
     fixed = region_metrics(difference, regions or {})
     output = Path(output)
+    sources = (Path(official_path), Path(miaopu_path))
+    for name in ("overlay.png", "difference.png", "side-by-side.png", "metrics.json"):
+        target = output / name
+        if any(target.resolve() == source.resolve()
+               or (target.exists() and target.samefile(source)) for source in sources):
+            raise ValueError(f"Output would overwrite a source screenshot: {target}")
+    source_hashes = {label: hashlib.sha256(Path(path).read_bytes()).hexdigest()
+                     for label, path in (("official", official_path), ("miaopu", miaopu_path))}
     output.mkdir(parents=True, exist_ok=True)
     Image.blend(official, miaopu, 0.5).save(output / "overlay.png")
     difference.save(output / "difference.png")
@@ -76,8 +84,7 @@ def compare(official_path, miaopu_path, official_info, miaopu_info, output, regi
     report = {
         "note": "Pixel differences are not a pass/fail verdict; inspect dynamic content separately.",
         "size_px": list(official.size), "official": official_info, "miaopu": miaopu_info,
-        "source_sha256": {label: hashlib.sha256(Path(path).read_bytes()).hexdigest()
-                          for label, path in (("official", official_path), ("miaopu", miaopu_path))},
+        "source_sha256": source_hashes,
         "full_image": metrics["full_image"], "fixed_regions": fixed,
     }
     (output / "metrics.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
