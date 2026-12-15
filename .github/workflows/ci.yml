@@ -100,6 +100,7 @@ jobs:
             app/build/outputs/apk/release/app-release.apk
 
       - name: Upload release APK
+        if: env.MIAOPU_RELEASE_SIGNING_READY == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: Miaopu-${{ github.sha }}
