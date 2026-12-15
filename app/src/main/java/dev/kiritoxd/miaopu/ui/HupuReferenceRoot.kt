@@ -88,6 +88,10 @@ internal fun HupuReferenceRoot(viewModel: MiaopuViewModel, onTopic: (ForumTopic)
     val holder = rememberSaveableStateHolder()
     val context = LocalContext.current
     val notice: (String) -> Unit = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+    // Widget intents still select EVENTS on the shared model, including on a warm activity.
+    LaunchedEffect(viewModel.selectedMainSection) {
+        if (viewModel.selectedMainSection == MainSection.EVENTS) sports = true
+    }
     BackHandler(tab != 0 || sports) { if (sports) sports = false else tab = 0 }
     Column(Modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding()) {
         Box(Modifier.weight(1f)) {
