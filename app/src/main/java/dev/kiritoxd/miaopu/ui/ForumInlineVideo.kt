@@ -9,8 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,16 +36,24 @@ import top.yukonga.miuix.kmp.basic.TextButton
 @OptIn(UnstableApi::class)
 @Composable
 internal fun ForumInlineVideo(video: ForumBlock.Video, modifier: Modifier = Modifier) {
-    var started by remember(video.url) { mutableStateOf(false) }
+    key(video.url) {
+        ForumInlineVideoPlayer(video, modifier)
+    }
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+private fun ForumInlineVideoPlayer(video: ForumBlock.Video, modifier: Modifier) {
+    val playback = rememberSaveable(saver = InlineVideoPlayback.Saver) { InlineVideoPlayback() }
     Box(modifier.fillMaxWidth().aspectRatio(16f / 9f), contentAlignment = Alignment.Center) {
-        if (!started) {
+        if (!playback.started) {
             AsyncImage(
                 model = video.posterUrl,
                 contentDescription = null,
                 modifier = Modifier.matchParentSize(),
                 contentScale = ContentScale.Fit,
             )
-            TextButton("播放视频", onClick = { started = true })
+            TextButton("播放视频", onClick = { playback.started = true })
         } else {
             val context = LocalContext.current
             val player = remember(context, video.url) { ExoPlayer.Builder(context).build() }
@@ -59,10 +70,15 @@ internal fun ForumInlineVideo(video: ForumBlock.Video, modifier: Modifier = Modi
                     }
                 })
                 player.setAudioAttributes(AudioAttributes.DEFAULT, true)
-                player.setMediaItem(MediaItem.fromUri(video.url))
+                player.setMediaItem(MediaItem.fromUri(video.url), playback.position)
+                playback.player = player
                 player.prepare()
                 player.play()
-                onDispose { player.release() }
+                onDispose {
+                    playback.position = player.currentPosition
+                    playback.player = null
+                    player.release()
+                }
             }
             LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }
             AndroidView(
@@ -94,5 +110,17 @@ internal fun ForumInlineVideo(video: ForumBlock.Video, modifier: Modifier = Modi
                 })
             }
         }
+    }
+}
+
+private class InlineVideoPlayback(started: Boolean = false, var position: Long = 0L) {
+    var started by mutableStateOf(started)
+    var player: Player? = null
+
+    companion object {
+        val Saver = listSaver<InlineVideoPlayback, Any>(
+            save = { listOf(it.started, it.player?.currentPosition ?: it.position) },
+            restore = { InlineVideoPlayback(it[0] as Boolean, it[1] as Long) },
+        )
     }
 }
