@@ -16,9 +16,9 @@ class ForumParserTest {
         assertEquals(1L, pedestrianStreet.id)
         assertEquals(
             listOf(ForumTopic(1L, "步行街主干道"), ForumTopic(6L, "恋爱区")),
-            pedestrianStreet.topics.filter { it.id == 1L || it.id == 6L },
+            pedestrianStreet.topics.filter { it.id == 1L || it.id == 6L }.map { it.copy(logoUrl = null, countLabel = null) },
         )
-        assertTrue(ForumTopic(177L, "湿乎乎的话题") in categories.single { it.name == "NBA" }.topics)
+        assertTrue(categories.single { it.name == "NBA" }.topics.any { it.id == 177L && it.name == "湿乎乎的话题" })
     }
 
     @Test

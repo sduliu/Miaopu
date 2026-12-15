@@ -199,7 +199,7 @@ internal fun orderForumComments(comments: List<ForumComment>, brightest: Boolean
     else comments.sortedWith(compareBy<ForumComment> { it.id.toLongOrNull() ?: Long.MAX_VALUE }.thenBy { it.id })
 
 @Composable
-private fun ReferenceComment(comment: ForumComment, onReplies: (ForumComment) -> Unit) {
+private fun ReferenceComment(comment: ForumComment, onReplies: (ForumComment) -> Unit, showReplyEntry: Boolean = true) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 18.dp)) {
         ForumAvatar(comment.author, comment.avatarUrl, 32.dp)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -214,7 +214,7 @@ private fun ReferenceComment(comment: ForumComment, onReplies: (ForumComment) ->
                 Spacer(Modifier.height(10.dp))
             }
             comment.body.forEach { ReferenceBody(it) }
-            if (comment.replyCount > 0) HupuAction("查看${comment.replyCount}条回复 ›", { onReplies(comment) }, HupuBlue)
+            if (showReplyEntry && comment.replyCount > 0) HupuAction("查看${comment.replyCount}条回复 ›", { onReplies(comment) }, HupuBlue)
             Text("亮了（${comment.lightCount}）", Modifier.padding(top = 12.dp), color = HupuMuted, fontSize = 12.sp)
         }
     }
@@ -235,7 +235,7 @@ private fun ReferenceReplySheet(state: ForumThreadViewModel, parent: ForumCommen
             HupuLine()
             savedLists.SaveableStateProvider(parent.id) {
                 LazyColumn(Modifier.weight(1f), state = rememberLazyListState()) {
-                    item(key = "parent") { ReferenceComment(parent, {}) }
+                    item(key = "parent") { ReferenceComment(parent, {}, showReplyEntry = false) }
                     item { Text("全部回复", Modifier.padding(16.dp), color = HupuInk, fontSize = 16.sp) }
                     items(replies.page?.replies.orEmpty(), key = { "reply:${it.id}" }) { ReferenceComment(it, onReplies) }
                     item {
