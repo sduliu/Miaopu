@@ -19,6 +19,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -236,12 +238,14 @@ private fun ForumCommentItem(
 
 @Composable
 private fun ForumReplyQuote(content: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 32.dp, end = 16.dp, bottom = 8.dp)
-        .height(IntrinsicSize.Min).clip(RoundedCornerShape(10.dp))
-        .background(MiuixTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))) {
-        Box(Modifier.width(3.dp).fillMaxHeight()
-            .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.35f)))
-        Column(Modifier.weight(1f)) { content() }
+    val ruleColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.35f)
+    Box(Modifier.fillMaxWidth().padding(start = 32.dp, end = 16.dp, bottom = 8.dp)
+        .clip(RoundedCornerShape(10.dp))
+        .background(MiuixTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+        // Paint the rule at the measured height; intrinsic sizing can collapse unloaded Coil images.
+        .drawBehind { drawRect(ruleColor, size = Size(3.dp.toPx(), size.height)) }
+        .padding(start = 3.dp)) {
+        content()
     }
 }
 
