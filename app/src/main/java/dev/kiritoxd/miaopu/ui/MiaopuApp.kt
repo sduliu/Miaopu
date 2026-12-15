@@ -77,6 +77,19 @@ fun MiaopuApp(viewModel: MiaopuViewModel) {
             ) {
                 entry<AppScreen.Schedule>(contentKey = { it.navigationContentKey }) { ScheduleScreen(viewModel) }
                 entry<AppScreen.Subscriptions>(contentKey = { it.navigationContentKey }) { SubscriptionScreen(viewModel) }
+                entry<AppScreen.Forum>(contentKey = { it.navigationContentKey }) {
+                    ForumCategoriesScreen(viewModel::goBack) { topic ->
+                        navigator.push(AppScreen.ForumFeed(topic.id, topic.name))
+                    }
+                }
+                entry<AppScreen.ForumFeed>(contentKey = { it.navigationContentKey }) { screen ->
+                    ForumFeedScreen(screen.topicId, screen.title, viewModel::goBack) { post ->
+                        navigator.push(AppScreen.ForumThread(post.id))
+                    }
+                }
+                entry<AppScreen.ForumThread>(contentKey = { it.navigationContentKey }) { screen ->
+                    ForumThreadScreen(screen.threadId, viewModel::goBack)
+                }
                 entry<AppScreen.Ratings>(contentKey = { it.navigationContentKey }) { screen ->
                     val match = remember(screen.match) { screen.match.toModel() }
                     RatingsScreen(viewModel, match)

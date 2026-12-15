@@ -1,6 +1,7 @@
 package dev.kiritoxd.miaopu.ui
 
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -64,6 +65,7 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
@@ -500,11 +502,14 @@ private fun HomeHeader(viewModel: MiaopuViewModel) {
     PageHeading(
         title = "近期赛程",
         actions = {
-            TopBarIconButton(
-                onClick = viewModel::refreshHomeSchedules,
-                fill = MiuixTheme.colorScheme.surfaceContainer,
-            ) {
-                Icon(MiaopuIcons.RefreshCw, contentDescription = "刷新赛程")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton("论坛", onClick = viewModel::openForum)
+                TopBarIconButton(
+                    onClick = viewModel::refreshHomeSchedules,
+                    fill = MiuixTheme.colorScheme.surfaceContainer,
+                ) {
+                    Icon(MiaopuIcons.RefreshCw, contentDescription = "刷新赛程")
+                }
             }
         },
     )
