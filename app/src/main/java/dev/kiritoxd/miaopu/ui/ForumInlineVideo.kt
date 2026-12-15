@@ -71,11 +71,12 @@ private fun ForumInlineVideoPlayer(video: ForumBlock.Video, modifier: Modifier) 
                 })
                 player.setAudioAttributes(AudioAttributes.DEFAULT, true)
                 player.setMediaItem(MediaItem.fromUri(video.url), playback.position)
+                player.playWhenReady = playback.playWhenReady
                 playback.player = player
                 player.prepare()
-                player.play()
                 onDispose {
                     playback.position = player.currentPosition
+                    playback.playWhenReady = player.playWhenReady
                     playback.player = null
                     player.release()
                 }
@@ -113,14 +114,24 @@ private fun ForumInlineVideoPlayer(video: ForumBlock.Video, modifier: Modifier) 
     }
 }
 
-private class InlineVideoPlayback(started: Boolean = false, var position: Long = 0L) {
+private class InlineVideoPlayback(
+    started: Boolean = false,
+    var position: Long = 0L,
+    var playWhenReady: Boolean = true,
+) {
     var started by mutableStateOf(started)
     var player: Player? = null
 
     companion object {
         val Saver = listSaver<InlineVideoPlayback, Any>(
-            save = { listOf(it.started, it.player?.currentPosition ?: it.position) },
-            restore = { InlineVideoPlayback(it[0] as Boolean, it[1] as Long) },
+            save = {
+                listOf(
+                    it.started,
+                    it.player?.currentPosition ?: it.position,
+                    it.player?.playWhenReady ?: it.playWhenReady,
+                )
+            },
+            restore = { InlineVideoPlayback(it[0] as Boolean, it[1] as Long, it[2] as Boolean) },
         )
     }
 }
