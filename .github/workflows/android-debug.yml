@@ -39,6 +39,12 @@ jobs:
       - name: Run unit tests and build debug APK
         run: ./gradlew testDebugUnitTest assembleDebug --no-daemon --console=plain
 
+      - name: Test screenshot comparison and release tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/visual-venv"
+          "$RUNNER_TEMP/visual-venv/bin/python" -m pip install -r scripts/requirements-visual.txt
+          "$RUNNER_TEMP/visual-venv/bin/python" -m unittest discover -s scripts/tests -v
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
