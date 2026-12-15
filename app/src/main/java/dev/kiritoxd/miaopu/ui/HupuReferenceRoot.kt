@@ -100,7 +100,7 @@ internal fun HupuReferenceRoot(viewModel: MiaopuViewModel, onTopic: (ForumTopic)
                 when {
                     sports -> Column {
                         HupuTopBar("赛事", closeSports)
-                        Box(Modifier.weight(1f)) { ScheduleScreen(viewModel) }
+                        Box(Modifier.weight(1f)) { ScheduleScreen(viewModel, onExit = closeSports) }
                     }
                     tab == 1 -> HupuZones(onTopic)
                     tab == 4 -> ProfileContent(viewModel, PaddingValues())
