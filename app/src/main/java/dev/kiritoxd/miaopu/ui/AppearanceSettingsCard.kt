@@ -27,7 +27,7 @@ internal fun AppearanceSettingsCard(style: BottomBarStyle, onStyleChange: (Botto
         cornerRadius = 20.dp,
     ) {
         OverlayDropdownPreference(
-            title = "底栏样式",
+            title = "赛事页底栏样式",
             items = bottomBarStyleLabels,
             selectedIndex = bottomBarStyleOptions.indexOfFirst { it.first == style }.coerceAtLeast(0),
             onSelectedIndexChange = { index -> bottomBarStyleOptions.getOrNull(index)?.first?.let(onStyleChange) },

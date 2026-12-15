@@ -69,6 +69,10 @@ internal class ForumThreadViewModel(private val threadId: Long) : ViewModel() {
 
     fun repliesFor(parentPid: String): ForumRepliesState = replies[parentPid] ?: ForumRepliesState()
 
+    fun commentById(id: String): ForumComment? =
+        (comments as? LoadState.Ready)?.value?.comments?.firstOrNull { it.id == id }
+            ?: replies.values.asSequence().flatMap { it.page?.replies.orEmpty().asSequence() }.firstOrNull { it.id == id }
+
     fun toggleReplies(parentPid: String) {
         val current = repliesFor(parentPid)
         replies[parentPid] = current.copy(expanded = !current.expanded)

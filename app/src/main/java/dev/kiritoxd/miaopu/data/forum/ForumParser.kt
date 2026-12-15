@@ -18,6 +18,18 @@ import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
 
 internal object ForumParser {
+    /** Public mobile home feed; never treat the board label as the post's author. */
+    fun home(html: String): List<HomeArticle> = pageProps(html).array("res").mapNotNull { entry ->
+        val row = entry as? JsonObject ?: return@mapNotNull null
+        val id = row.optionalCount("tid")?.takeIf { it > 0 } ?: return@mapNotNull null
+        val title = row.optionalText("title") ?: return@mapNotNull null
+        HomeArticle(id, title, row.optionalText("label").orEmpty(),
+            row.optionalCount("replies")?.coerceAtMost(Int.MAX_VALUE.toLong())?.toInt() ?: 0,
+            (row["source"] as? JsonArray).orEmpty().mapNotNull { image ->
+                (image as? JsonPrimitive)?.content?.toHttpUrlOrNull()?.takeIf { it.isHttps }?.toString()
+            })
+    }.distinctBy(HomeArticle::id)
+
     fun categories(html: String): List<ForumCategory> =
         pageProps(html).array("data").map { entry ->
             val category = entry.jsonObject
@@ -26,7 +38,8 @@ internal object ForumParser {
                 name = category.field("name").content,
                 topics = category.array("topicList").map { topicEntry ->
                     val topic = topicEntry.jsonObject
-                    ForumTopic(topic.field("topicId").long, topic.field("topicName").content)
+                    ForumTopic(topic.field("topicId").long, topic.field("topicName").content,
+                        topic.imageUrl("topicLogo"), topic.optionalText("count"))
                 },
             )
         }
@@ -96,6 +109,13 @@ internal object ForumParser {
                 avatarUrl = reply.obj("author").imageUrl("header"),
                 createdAtFormat = reply.optionalText("createdAtFormat"),
                 floor = reply.optionalCount("floor")?.takeIf { it in 1..Int.MAX_VALUE }?.toInt(),
+                quote = (reply["quote"] as? JsonObject)?.takeUnless { quoted ->
+                    listOf("isDelete", "isSelfDelete", "isHidden").any { (quoted[it] as? JsonPrimitive)?.booleanOrNull == true }
+                }?.let { quoted ->
+                    val author = quoted["author"] as? JsonObject
+                    val content = quoted.optionalText("content") ?: return@let null
+                    ForumQuote(author?.optionalText("puname").orEmpty(), body(content, "https://bbs.hupu.com/"))
+                },
             )
         }.distinctBy(ForumComment::id)
 

@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 // Lucide SVG geometry, revision 66d8f9fc394b8530377e5f6112f0b8908ba01280.
 // Source: https://github.com/lucide-icons/lucide. License: assets/licenses/lucide.txt.
 internal object LucideIcons {
+    val MessageSquare: ImageVector by lazy { icon("MessageSquare", "M21 15a2 2 0 0 1-2 2H7l-5 5V4a2 2 0 0 1 2-2h15a2 2 0 0 1 2 2z") }
     val ArrowDown: ImageVector by lazy { icon("ArrowDown", "M12 5v14", "m19 12-7 7-7-7") }
     val ArrowUp: ImageVector by lazy { icon("ArrowUp", "m5 12 7-7 7 7", "M12 19V5") }
     val GripVertical: ImageVector by lazy { icon("GripVertical", "M8.0 12.0a1.0 1.0 0 1 0 2.0 0a1.0 1.0 0 1 0 -2.0 0", "M8.0 5.0a1.0 1.0 0 1 0 2.0 0a1.0 1.0 0 1 0 -2.0 0", "M8.0 19.0a1.0 1.0 0 1 0 2.0 0a1.0 1.0 0 1 0 -2.0 0", "M14.0 12.0a1.0 1.0 0 1 0 2.0 0a1.0 1.0 0 1 0 -2.0 0", "M14.0 5.0a1.0 1.0 0 1 0 2.0 0a1.0 1.0 0 1 0 -2.0 0", "M14.0 19.0a1.0 1.0 0 1 0 2.0 0a1.0 1.0 0 1 0 -2.0 0") }

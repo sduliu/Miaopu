@@ -3,7 +3,7 @@ package dev.kiritoxd.miaopu.data.forum
 
 internal data class ForumCategory(val id: Long, val name: String, val topics: List<ForumTopic>)
 
-internal data class ForumTopic(val id: Long, val name: String)
+internal data class ForumTopic(val id: Long, val name: String, val logoUrl: String? = null, val countLabel: String? = null)
 
 internal data class ForumPost(
     val id: Long,
@@ -36,7 +36,12 @@ internal data class ForumComment(
     val avatarUrl: String? = null,
     val createdAtFormat: String? = null,
     val floor: Int? = null,
+    val quote: ForumQuote? = null,
 )
+
+internal data class ForumQuote(val author: String, val body: List<ForumBlock>)
+
+internal data class HomeArticle(val id: Long, val title: String, val board: String, val replies: Int, val images: List<String>)
 
 internal data class ForumCommentPage(val comments: List<ForumComment>, val current: Int, val total: Int)
 
