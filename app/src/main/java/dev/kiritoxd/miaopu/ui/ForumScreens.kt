@@ -3,9 +3,11 @@ package dev.kiritoxd.miaopu.ui
 
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ComponentName
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -258,8 +260,18 @@ private fun ReferenceReplySheet(state: ForumThreadViewModel, parent: ForumCommen
 private fun ReferenceShareSheet(threadId: Long, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val url = hupuShareUrl(threadId)
-    fun send(packageName: String?) {
+    fun send(packageName: String?, destination: String? = null) {
         val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url)
+        if (packageName != null && destination != null) {
+            intent.setPackage(packageName)
+            val target = context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+                .firstOrNull { it.activityInfo.exported && shareDestinationMatches(it.loadLabel(context.packageManager).toString(), destination) }
+            if (target == null) {
+                Toast.makeText(context, "此渠道暂不支持文本链接，请复制链接或使用更多分享", Toast.LENGTH_SHORT).show()
+                return
+            }
+            intent.component = ComponentName(target.activityInfo.packageName, target.activityInfo.name)
+        }
         try { context.startActivity(if (packageName == null) Intent.createChooser(intent, "分享帖子") else intent.setPackage(packageName)) }
         catch (_: ActivityNotFoundException) { Toast.makeText(context, "未安装对应应用，可复制链接分享", Toast.LENGTH_SHORT).show() }
     }
@@ -276,9 +288,9 @@ private fun ReferenceShareSheet(threadId: Long, onDismiss: () -> Unit) {
                                     Toast.makeText(context, "链接已复制", Toast.LENGTH_SHORT).show(); onDismiss()
                                 }
                                 "更多" -> send(null)
-                                "QQ好友", "QQ空间" -> send("com.tencent.mobileqq")
+                                "QQ好友", "QQ空间" -> send("com.tencent.mobileqq", label)
                                 "新浪微博" -> send("com.sina.weibo")
-                                else -> send("com.tencent.mm")
+                                else -> send("com.tencent.mm", label)
                             }
                         }) }
                     }
@@ -286,6 +298,18 @@ private fun ReferenceShareSheet(threadId: Long, onDismiss: () -> Unit) {
                 HupuLine(); HupuAction("取消", onDismiss, modifier = Modifier.fillMaxWidth())
             }
         }
+    }
+}
+
+/** Never silently route Moments/Qzone to the ordinary friend-share activity. */
+internal fun shareDestinationMatches(activityLabel: String, destination: String): Boolean {
+    val label = activityLabel.lowercase()
+    return when (destination) {
+        "微信朋友圈" -> "朋友圈" in label || "moments" in label
+        "微信好友" -> ("朋友" in label || "好友" in label || "chat" in label) && "朋友圈" !in label && "moments" !in label
+        "QQ空间" -> "空间" in label || "qzone" in label
+        "QQ好友" -> ("好友" in label || "friend" in label) && "空间" !in label && "qzone" !in label
+        else -> false
     }
 }
 

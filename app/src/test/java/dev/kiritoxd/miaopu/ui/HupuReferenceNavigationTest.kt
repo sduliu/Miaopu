@@ -6,6 +6,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class HupuReferenceNavigationTest {
+    @Test fun destinationShortcutsCannotFallBackToAnUnrelatedShareActivity() {
+        assertTrue(shareDestinationMatches("分享到朋友圈", "微信朋友圈"))
+        assertFalse(shareDestinationMatches("发送给朋友", "微信朋友圈"))
+        assertFalse(shareDestinationMatches("分享到朋友圈", "微信好友"))
+        assertTrue(shareDestinationMatches("分享到QQ空间", "QQ空间"))
+        assertFalse(shareDestinationMatches("发送给好友", "QQ空间"))
+        assertFalse(shareDestinationMatches("微信", "微信好友"))
+    }
     @Test fun visibleSearchRecognizesOnlyPositiveIdsOrKnownHupuThreadUrls() {
         listOf("643970681", "https://bbs.hupu.com/643970681.html", "https://m.hupu.com/bbs/643970681.html",
             "https://m.hupu.com/bbs-share/643970681.html?share=1").forEach { assertEquals(643970681L, hupuThreadId(it)) }
