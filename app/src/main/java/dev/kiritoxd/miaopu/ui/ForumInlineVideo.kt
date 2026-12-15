@@ -47,8 +47,13 @@ internal fun ForumInlineVideo(video: ForumBlock.Video, modifier: Modifier = Modi
             val context = LocalContext.current
             val player = remember(context, video.url) { ExoPlayer.Builder(context).build() }
             var failed by remember(player) { mutableStateOf(false) }
+            var isPlaying by remember(player) { mutableStateOf(player.isPlaying) }
             DisposableEffect(player) {
                 player.addListener(object : Player.Listener {
+                    override fun onIsPlayingChanged(playing: Boolean) {
+                        isPlaying = playing
+                    }
+
                     override fun onPlayerError(error: PlaybackException) {
                         failed = true
                     }
@@ -72,8 +77,14 @@ internal fun ForumInlineVideo(video: ForumBlock.Video, modifier: Modifier = Modi
                 },
                 modifier = Modifier.matchParentSize(),
                 onReset = null,
-                onRelease = { it.player = null },
-                update = { it.player = player },
+                onRelease = {
+                    it.keepScreenOn = false
+                    it.player = null
+                },
+                update = {
+                    it.player = player
+                    it.keepScreenOn = isPlaying
+                },
             )
             if (failed) {
                 TextButton("视频加载失败，点此重试", onClick = {
