@@ -274,7 +274,10 @@ internal fun HupuZones(onTopic: (ForumTopic) -> Unit) {
                 Spacer(Modifier.height(8.dp)); Spacer(Modifier.width(32.dp).height(3.dp).background(HupuRed))
             }
             Spacer(Modifier.weight(1f))
-            Box(Modifier.size(44.dp).clickable(role = Role.Button, onClickLabel = "搜索专区", onClick = { searching = !searching }), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(44.dp).clickable(role = Role.Button, onClickLabel = "搜索专区", onClick = {
+                searching = !searching
+                if (!searching) query = ""
+            }), contentAlignment = Alignment.Center) {
                 Icon(MiaopuIcons.Search, "搜索专区", Modifier.size(23.dp), tint = HupuInk)
             }
         }
@@ -291,7 +294,7 @@ internal fun HupuZones(onTopic: (ForumTopic) -> Unit) {
                         items(categories, key = ForumCategory::id) { category ->
                             Box(Modifier.fillMaxWidth().height(46.dp).background(if (selectedCategory?.id == category.id) Color.White else Color.Transparent)
                                 .semantics { selected = selectedCategory?.id == category.id }
-                                .clickable(role = Role.Tab) { categoryId = category.id }, contentAlignment = Alignment.Center) {
+                                .clickable(role = Role.Tab) { categoryId = category.id; query = "" }, contentAlignment = Alignment.Center) {
                                 if (selectedCategory?.id == category.id) Spacer(Modifier.align(Alignment.CenterStart).height(14.dp).width(3.dp).background(HupuRed))
                                 Text(category.name, fontSize = 14.sp, color = if (selectedCategory?.id == category.id) HupuInk else Color(0xFF666A70),
                                     fontWeight = if (selectedCategory?.id == category.id) FontWeight.Bold else FontWeight.Normal)
