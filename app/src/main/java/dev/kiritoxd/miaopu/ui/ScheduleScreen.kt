@@ -75,7 +75,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 private class MainPageRequest(val section: MainSection)
 
 @Composable
-fun ScheduleScreen(viewModel: MiaopuViewModel) {
+fun ScheduleScreen(viewModel: MiaopuViewModel, onExit: (() -> Unit)? = null) {
     val sections = MainSection.entries
     val subscriptions = viewModel.subscribedEsports
     val pagerState = rememberPagerState(
@@ -94,8 +94,8 @@ fun ScheduleScreen(viewModel: MiaopuViewModel) {
     val backState = rememberNavigationEventState(NavigationEventInfo.None)
     NavigationBackHandler(
         state = backState,
-        isBackEnabled = viewModel.selectedMainSection != MainSection.HOME,
-        onBackCompleted = { selectSection(MainSection.HOME) },
+        isBackEnabled = onExit != null || viewModel.selectedMainSection != MainSection.HOME,
+        onBackCompleted = { if (onExit != null) onExit() else selectSection(MainSection.HOME) },
     )
     // Widget/deep-link navigation can change the selection without a bar click.
     LaunchedEffect(viewModel.selectedMainSection) {
